@@ -1,10 +1,7 @@
 # made here, or yours alone: Apple's and Google's files, the kit, keys, images
-/built/
+/target/
 /kit/
-/lzfse/
 /build/
-/dist/
-/work/
 *.ipsw
 *.zip
 *.simg

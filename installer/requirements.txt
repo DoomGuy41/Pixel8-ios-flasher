@@ -1,5 +1,0 @@
-PySide6-Essentials==6.12.1
-cryptography
-unicorn==2.1.4
-pyinstaller
-ziglang==0.17.1

@@ -1,26 +1,14 @@
-# The kit (the port's compiled parts, from HAKIOS-Pixel8's sources), the native pieces, then on Windows, macOS and Linux the tests (made-up data only)
-# and the program with both in it. A tag v* makes a release.
+# The kit (the port's compiled parts, from HAKIOS-Pixel8's sources), then on Windows, macOS and Linux the tests and the program, one file with the kit
+# in it. A tag v* makes a release.
 name: build
 on:
   push:
-    branches: [main]
+    branches: [main, rust]
     tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  native:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.13'}
-      - run: |
-          pip install ziglang==0.17.1
-          git clone -q https://github.com/lzfse/lzfse && git -C lzfse checkout -q e634ca58b4821d9f3d560cdc6df5dec02ffc93fd
-          python native/build.py lzfse built
-      - uses: actions/upload-artifact@v4
-        with: {name: native, path: built}
   kit:
     runs-on: ubuntu-latest
     container: ubuntu:26.04          # (the runner's own image has a newer LLVM besides, which Mesa would take)
@@ -31,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         id: kit
-        with: {path: 'kit*', key: "kit-${{ hashFiles('installer/kit.sh', 'installer/mkkit.py', 'installer/stubs.py') }}"}
+        with: {path: 'kit*', key: "kit-${{ hashFiles('compile/kit.sh', 'compile/mkkit.py', 'compile/stubs.py') }}"}
       - if: steps.kit.outputs.cache-hit != 'true'
         run: |
           export DEBIAN_FRONTEND=noninteractive
@@ -41,53 +29,77 @@ jobs:
             libdrm-dev libexpat1-dev zlib1g-dev libssl-dev uuid-dev meson ninja-build cmake gcc-aarch64-linux-gnu acpica-tools nasm apfsprogs mkbootimg
       - if: steps.kit.outputs.cache-hit != 'true'
         run: |
-          installer/kit.sh kit > kit.log 2>&1 || { tail -60 kit.log; echo "::error::$(tail -40 kit.log | cut -c1-300 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          compile/kit.sh kit > kit.log 2>&1 || { tail -60 kit.log; echo "::error::$(tail -40 kit.log | cut -c1-300 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
           grep == kit.log
       - run: echo "::notice::$(sed -E 's/^(.{12})[0-9a-f]*  /\1 /' kit.sha256 | sed ':a;N;$!ba;s/\n/%0A/g')"
       - uses: actions/upload-artifact@v4
         with: {name: kit, path: kit}
   program:
-    needs: [native, kit]
+    needs: kit
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest, macos-latest]
+        include:
+          - {os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, file: iOS-Pixel8-linux-x86_64}
+          - {os: windows-latest, target: x86_64-pc-windows-msvc, file: iOS-Pixel8-windows-x86_64.exe}
+          - {os: macos-latest, target: aarch64-apple-darwin, file: iOS-Pixel8-macos.dmg}
     runs-on: ${{ matrix.os }}
+    defaults:
+      run: {shell: bash}
+    env:
+      HAKIOS_KIT: ${{ github.workspace }}/kit
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+      BIN: target/${{ matrix.target }}/release/pixel8-ios-flasher
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.13'}
-      - uses: actions/download-artifact@v4
-        with: {name: native, path: built}
       - uses: actions/download-artifact@v4
         with: {name: kit, path: kit}
+      - uses: actions/cache@v4
+        with: {path: "~/.cargo/registry\n~/.cargo/git\ntarget", key: "rust-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}"}
       - if: runner.os == 'Linux'
-        run: sudo apt-get update -q && sudo apt-get install -y -q libegl1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libdbus-1-3
-      - if: runner.os != 'Windows'
-        run: chmod +x built/*/pacstrip
-      - run: pip install -r installer/requirements.txt
-      - run: python -X utf8 installer/test.py built
-      - run: pyinstaller --noconfirm --distpath dist --workpath build installer/app.spec
-        env: {NATIVE: '${{ github.workspace }}/built', KIT: '${{ github.workspace }}/kit'}
-      - name: the program starts, and its engine answers
-        shell: bash
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2
+      # (on Windows the C library goes in too: nothing to install first)
+      - run: |
+          [ "$RUNNER_OS" = Windows ] && export RUSTFLAGS="-C target-feature=+crt-static"
+          cargo test --locked --release --target ${{ matrix.target }}
+          cargo build --locked --release --target ${{ matrix.target }}
+      - name: for Intel Macs too
+        if: runner.os == 'macOS'
         run: |
-          D=dist/iOS-Pixel8-Installer; X=; [ "$RUNNER_OS" = Windows ] && X=.exe
-          [ "$RUNNER_OS" = macOS ] && D=dist/iOS-Pixel8-Installer.app/Contents/MacOS
-          "$D/engine$X" --engine work kit native phone none "" 28675605 UTC xx US | tee said.txt
-          grep -q '"stop": "e_other".*xx, US' said.txt
-          export QT_QPA_PLATFORM=offscreen
-          "$D/iOS-Pixel8-Installer$X" & p=$!
-          sleep 8; kill -0 $p; kill $p
-      - name: pack
-        shell: bash
+          rustup target add x86_64-apple-darwin
+          cargo build --locked --release --target x86_64-apple-darwin
+          lipo -create -output both $BIN target/x86_64-apple-darwin/release/pixel8-ios-flasher
+          mv both $BIN
+      - name: the phone's firmware, the same on every system
         run: |
-          mkdir out; cd dist
+          curl -fsSLo factory.zip https://dl.google.com/dl/android/aosp/shiba-cp3a.261005.005-factory-4657297d.zip
+          $BIN firmware factory.zip firmware | tee said.txt
+          grep -q 620abaf078187613ca4a0d081c9e738f38adf3c8c0d79aa95da749efa436a0a3 said.txt
+          rm -rf factory.zip firmware
+      - name: the window
+        run: |
+          mkdir shots; X=; [ "$RUNNER_OS" = Linux ] && X="xvfb-run -a -s '-screen 0 1280x900x24'"
+          for l in en fr; do for p in 0 1 2 3 4 5 6 7 8 9; do eval "$X $BIN window $p $l shots/$l$p.png"; done; done
+          ls -l shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'window-${{ runner.os }}', path: shots}
+      - name: one file
+        run: |
+          mkdir out
           case $RUNNER_OS in
-            Linux) tar czf ../out/iOS-Pixel8-Installer-linux-x86_64.tar.gz iOS-Pixel8-Installer;;
-            macOS) ditto -c -k --keepParent iOS-Pixel8-Installer.app ../out/iOS-Pixel8-Installer-macos-arm64.zip;;
-            Windows) 7z a -bso0 ../out/iOS-Pixel8-Installer-windows-x86_64.zip iOS-Pixel8-Installer;;
+            macOS)
+              A="disk/iOS 26 for Pixel 8.app/Contents"; mkdir -p "$A/MacOS" "$A/Resources" icon.iconset
+              cp $BIN "$A/MacOS/pixel8-ios-flasher"
+              for s in 16 32 128 256; do sips -z $s $s assets/icon.png --out icon.iconset/icon_${s}x$s.png >/dev/null; done
+              iconutil -c icns icon.iconset -o "$A/Resources/icon.icns"
+              sed "s/VERSION/$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)/" assets/Info.plist > "$A/Info.plist"
+              codesign --force --sign - "disk/iOS 26 for Pixel 8.app"
+              ln -s /Applications disk/Applications
+              hdiutil create -volname "iOS 26 for Pixel 8" -srcfolder disk -format UDZO out/${{ matrix.file }};;
+            *) cp $BIN$([ "$RUNNER_OS" = Windows ] && echo .exe) out/${{ matrix.file }};;
           esac
+          ls -l out
       - uses: actions/upload-artifact@v4
         with: {name: 'program-${{ runner.os }}', path: out}
   release:
