@@ -3,21 +3,23 @@
 A program that takes a stock Google Pixel 8 to iOS 26, on Windows, macOS or Linux: one file, nothing to install beside it. In English and French.
 It installs [HAKIOS-Pixel8](https://github.com/DoomGuy41/HAKIOS-Pixel8): that page says what works and what does not.
 
-> **Experimental.** Download it from the [releases](https://github.com/DoomGuy41/Pixel8-ios-flasher/releases) (0.1.0 does not start on Windows; 0.3.0, the version shown here, replaces it). Its boot and system images run on a Pixel 8
-> (128 GB); a whole installation from the window, starting from Android, has not been confirmed yet. It erases the phone.
+> **Experimental.** Download it from the [releases](https://github.com/DoomGuy41/Pixel8-ios-flasher/releases) (0.1.0 does not start on Windows; 0.3.0, the version shown here, replaces it). A whole installation, from
+> stock Android with the Windows program, has been done on one Pixel 8 (128 GB). It erases the phone.
 
 ![Preparing iOS](docs/prepare.png)
 
 ## What it does
 
 1. Says what is lost and what does not work, and asks.
-2. Fetches the port's kernel, drivers and libraries (10 MB, compiled) from [HAKIOS-Pixel8](https://github.com/DoomGuy41/HAKIOS-Pixel8/tree/prebuilt): always the latest, so a new kernel
+2. Fetches the port's kernel, drivers and libraries (13 MB, compiled) from [HAKIOS-Pixel8](https://github.com/DoomGuy41/HAKIOS-Pixel8/tree/prebuilt): always the latest, so a new kernel
    needs no new program. Then what it needs from Apple (some 10 GB of the iPhone 15 Pro's IPSW, iOS 26.6.2) and Google (450 MB of the Pixel 8's factory image), or takes your
    own files.
 3. Asks which language and region iOS starts in: 53 languages.
 4. Finds the phone, and helps to unlock its bootloader. That erases it.
 5. Makes the images on your computer: 27 GB of free space, 10 to 40 minutes.
 6. Writes them to the phone. Only `userdata` and `boot_a` are ever written.
+
+The first time iOS has a network, the phone fetches Sileo (with Procursus and ElleKit) from its makers' servers and puts it on the Home Screen: about 25 MB, one minute.
 
 | | |
 |---|---|

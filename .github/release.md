@@ -1,5 +1,5 @@
-Installs iOS 26.6.2 on a Google Pixel 8 (`shiba`). **Experimental, and it erases the phone.** Its images run on a 128 GB Pixel 8; a whole installation from
-the window, starting from Android, has not been confirmed yet. What works in iOS and what does not: [HAKIOS-Pixel8](https://github.com/DoomGuy41/HAKIOS-Pixel8).
+Installs iOS 26.6.2 on a Google Pixel 8 (`shiba`). **Experimental, and it erases the phone.** A whole installation, from stock Android with the
+Windows program, has been done on one 128 GB Pixel 8. What works in iOS and what does not: [HAKIOS-Pixel8](https://github.com/DoomGuy41/HAKIOS-Pixel8).
 
 | System | File | To start it |
 |---|---|---|
