@@ -1,4 +1,5 @@
-# The program on Windows, macOS and Linux: its native pieces, its tests (made-up data only), then the program without the kit.
+# The kit (the port's compiled parts, from HAKIOS-Pixel8's sources), the native pieces, then on Windows, macOS and Linux the tests (made-up data only)
+# and the program with both in it. A tag v* makes a release.
 name: build
 on:
   push:
@@ -20,8 +21,29 @@ jobs:
           python native/build.py lzfse built
       - uses: actions/upload-artifact@v4
         with: {name: native, path: built}
+  kit:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: kit
+        with: {path: 'kit*', key: "kit-${{ hashFiles('installer/kit.sh', 'installer/mkkit.py', 'installer/stubs.py') }}"}
+      - if: steps.kit.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q build-essential git curl python3 python3-venv python3-cryptography perl rsync xz-utils zstd unzip 7zip flex bison m4 gawk \
+            autoconf automake pkg-config clang lld llvm llvm-21-dev libclang-21-dev libclang-cpp21-dev libclc-21-dev libllvmspirvlib-21-dev spirv-tools glslang-tools \
+            libdrm-dev zlib1g-dev libssl-dev uuid-dev meson ninja-build cmake gcc-aarch64-linux-gnu acpica-tools nasm apfsprogs mkbootimg
+      - if: steps.kit.outputs.cache-hit != 'true'
+        run: |
+          installer/kit.sh kit > kit.log 2>&1 || { tail -60 kit.log; echo "::error::$(tail -40 kit.log | cut -c1-300 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          grep == kit.log
+      - run: echo "::notice::$(sed -E 's/^(.{12})[0-9a-f]*  /\1 /' kit.sha256 | sed ':a;N;$!ba;s/\n/%0A/g')"
+      - uses: actions/upload-artifact@v4
+        with: {name: kit, path: kit}
   program:
-    needs: native
+    needs: [native, kit]
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +55,8 @@ jobs:
         with: {python-version: '3.13'}
       - uses: actions/download-artifact@v4
         with: {name: native, path: built}
+      - uses: actions/download-artifact@v4
+        with: {name: kit, path: kit}
       - if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -y -q libegl1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libdbus-1-3
       - if: runner.os != 'Windows'
@@ -40,7 +64,7 @@ jobs:
       - run: pip install -r installer/requirements.txt
       - run: python -X utf8 installer/test.py built
       - run: pyinstaller --noconfirm --distpath dist --workpath build installer/app.spec
-        env: {NATIVE: '${{ github.workspace }}/built'}
+        env: {NATIVE: '${{ github.workspace }}/built', KIT: '${{ github.workspace }}/kit'}
       - name: the program starts, and its engine answers
         shell: bash
         run: |
