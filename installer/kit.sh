@@ -6,8 +6,8 @@ COMMIT=${HAKIOS_COMMIT:-a7ef82b}
 TOOLCHAIN=https://github.com/L1ghtmann/llvm-project/releases/download/test-210562a/iOSToolchain-x86_64.tar.xz
 SDK=https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz
 IPSW=https://updates.cdn-apple.com/2026SummerFCS/dbf69af4-cc4b-4533-894c-6991b6306d65/iPhone16,1_26.6.2_23G90_Restore.ipsw
-OUT=$(realpath "${1:?kit.sh OUT}"); H=$(cd "$(dirname "$0")" && pwd)
-R=$(realpath "${HAKIOS_PIXEL8:-$H/../build/HAKIOS-Pixel8}")
+OUT=$(realpath -m "${1:?kit.sh OUT}"); H=$(cd "$(dirname "$0")" && pwd)
+R=$(realpath -m "${HAKIOS_PIXEL8:-$H/../build/HAKIOS-Pixel8}")
 say() { echo "== $(date +%T) $*"; }
 if [ ! -d "$R" ]; then
 	say "sources ($COMMIT)"
