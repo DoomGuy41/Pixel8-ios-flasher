@@ -1,0 +1,44 @@
+# The program on Windows, macOS and Linux: its native pieces, its tests (made-up data only), then the program without the kit.
+name: build
+on:
+  push:
+    paths-ignore: ['**.md', 'LICENSE*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: |
+          pip install ziglang==0.17.1
+          git clone -q https://github.com/lzfse/lzfse && git -C lzfse checkout -q e634ca58b4821d9f3d560cdc6df5dec02ffc93fd
+          python native/build.py lzfse built
+      - uses: actions/upload-artifact@v4
+        with: {name: native, path: built}
+  program:
+    needs: native
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/download-artifact@v4
+        with: {name: native, path: built}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q libegl1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libdbus-1-3
+      - if: runner.os != 'Windows'
+        run: chmod +x built/*/pacstrip
+      - run: pip install -r installer/requirements.txt
+      - run: python -X utf8 installer/test.py built
+      - run: pyinstaller --noconfirm --distpath dist --workpath build installer/app.spec
+        env: {NATIVE: '${{ github.workspace }}/built'}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'program-${{ runner.os }}-without-kit', path: dist}

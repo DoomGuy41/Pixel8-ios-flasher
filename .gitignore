@@ -1,0 +1,13 @@
+# made here, or yours alone: Apple's and Google's files, the kit, keys, images
+/built/
+/kit/
+/lzfse/
+/build/
+/dist/
+/work/
+*.ipsw
+*.zip
+*.simg
+*.img
+*.dmg
+__pycache__/
