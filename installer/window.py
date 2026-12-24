@@ -68,7 +68,9 @@ def gui():
     shown = []                              # the window (another one takes its place when the language changes)
     zone = bytes(QTimeZone.systemTimeZoneId()).decode() or 'UTC'
     data = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)
-    kit = os.environ.get('HAKIOS_KIT') or os.path.join(HERE, 'kit')
+    kit = os.environ.get('HAKIOS_KIT') or next((k for k in (os.path.join(HERE, 'kit'), os.path.join(os.path.dirname(os.path.abspath(sys.executable)), 'kit')) if os.path.isdir(k)), '')
+    def complete():
+        return bool(kit) and os.path.isfile(os.path.join(kit, 'version'))
     tools = os.environ.get('HAKIOS_TOOLS') or os.path.join(HERE, 'native')
 
     def label(text='', name=None, parent=None):
@@ -208,7 +210,7 @@ def gui():
         def p_welcome(self):
             self.agree = QCheckBox(T['agree'])
             self.agree.toggled.connect(self.refresh)
-            return self.page(label(T['welcome']), card(*(label('•  ' + T[f'warn{i}']) for i in range(1, 6))), self.agree)
+            return self.page(label(T['welcome']), card(*(label('•  ' + T[f'warn{i}']) for i in range(1, 6))), self.agree, *([] if complete() else [label(T['no_kit'], 'bad')]))
 
         def p_files(self):
             def choice(title, web, file, pattern):
@@ -329,7 +331,7 @@ def gui():
             n, ok = self.pages.currentIndex(), True
             text = T['next']
             if n == WELCOME:
-                ok = self.agree.isChecked()
+                ok = self.agree.isChecked() and complete()        # (without the kit nothing can be installed: not a step towards erasing a phone)
             elif n == FILES:
                 base = self.work.text()
                 while base and not os.path.isdir(base) and os.path.dirname(base) != base:

@@ -3,8 +3,9 @@
 A window that takes a stock Google Pixel 8 to iOS 26, on Windows, macOS or Linux, without building anything. In English and French.
 It installs [HAKIOS-Pixel8](https://github.com/DoomGuy41/HAKIOS-Pixel8): that page says what works and what does not.
 
-> **Not ready yet.** It has not installed a phone so far, and there is nothing to download: the compiled parts it needs ("the kit") wait for the
-> agreement of the authors of the drivers the port started from. Tried on Linux; the Windows part only under Wine, macOS not at all.
+> **Not ready yet.** It has not installed a phone so far, and the [releases](https://github.com/DoomGuy41/Pixel8-ios-flasher/releases) are
+> previews that cannot install anything: the compiled parts they need ("the kit") wait for the agreement of the authors of the drivers the port started
+> from. Without the kit the program stops at its first page. GitHub builds and tests it on Windows, macOS and Linux.
 
 ## What it does
 
@@ -49,6 +50,8 @@ python installer/mkkit.py ../HAKIOS-Pixel8 kit                  # Linux, after .
 HAKIOS_KIT=kit HAKIOS_TOOLS=built python installer/window.py    # run it
 KIT=$PWD/kit NATIVE=$PWD/built pyinstaller installer/app.spec   # the program, for the system this is run on
 ```
+
+GitHub's builds ([build.yml](.github/workflows/build.yml)) do the same without the kit; a tag `v*` makes a release of them. A `kit` folder beside the program is used too.
 
 Another language for the window: one more dictionary in `installer/texts.py`.
 

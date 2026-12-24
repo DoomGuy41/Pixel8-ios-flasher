@@ -232,13 +232,18 @@ elif a[:2] == ['flash', 'userdata']:
 
 def window(d):
     """the window opens, without a screen"""
-    os.environ.update(QT_QPA_PLATFORM='offscreen', HAKIOS_LANG='fr', XDG_CONFIG_HOME=d, APPDATA=d)
+    os.environ.update(QT_QPA_PLATFORM='offscreen', HAKIOS_LANG='fr', HAKIOS_KIT=d + '/kit', XDG_CONFIG_HOME=d, APPDATA=d)
     import window as w
     app, shown = w.gui()
     win = shown[0]
     app.processEvents()
     assert win.isVisible() and not win.go.isEnabled()
     win.agree.setChecked(True)
+    assert not win.go.isEnabled()           # no kit: no further
+    os.makedirs(d + '/kit', exist_ok=True)
+    with open(d + '/kit/version', 'w') as f:
+        f.write('x')
+    win.refresh()
     win.go.click()
     assert win.pages.currentIndex() == 1
     win.os_language.setCurrentIndex(win.os_language.findData('ja'))

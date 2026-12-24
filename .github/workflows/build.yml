@@ -2,7 +2,8 @@
 name: build
 on:
   push:
-    paths-ignore: ['**.md', 'LICENSE*']
+    branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,5 +41,36 @@ jobs:
       - run: python -X utf8 installer/test.py built
       - run: pyinstaller --noconfirm --distpath dist --workpath build installer/app.spec
         env: {NATIVE: '${{ github.workspace }}/built'}
+      - name: the program starts, and its engine answers
+        shell: bash
+        run: |
+          D=dist/iOS-Pixel8-Installer; X=; [ "$RUNNER_OS" = Windows ] && X=.exe
+          [ "$RUNNER_OS" = macOS ] && D=dist/iOS-Pixel8-Installer.app/Contents/MacOS
+          "$D/engine$X" --engine work kit native phone none "" 28675605 UTC xx US | tee said.txt
+          grep -q '"stop": "e_other".*xx, US' said.txt
+          export QT_QPA_PLATFORM=offscreen
+          "$D/iOS-Pixel8-Installer$X" & p=$!
+          sleep 8; kill -0 $p; kill $p
+      - name: pack
+        shell: bash
+        run: |
+          mkdir out; cd dist
+          case $RUNNER_OS in
+            Linux) tar czf ../out/iOS-Pixel8-Installer-linux-x86_64.tar.gz iOS-Pixel8-Installer;;
+            macOS) ditto -c -k --keepParent iOS-Pixel8-Installer.app ../out/iOS-Pixel8-Installer-macos-arm64.zip;;
+            Windows) 7z a -bso0 ../out/iOS-Pixel8-Installer-windows-x86_64.zip iOS-Pixel8-Installer;;
+          esac
       - uses: actions/upload-artifact@v4
-        with: {name: 'program-${{ runner.os }}-without-kit', path: dist}
+        with: {name: 'program-${{ runner.os }}', path: out}
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: program
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'program-*', path: out, merge-multiple: true}
+      - run: cd out && sha256sum iOS-* > SHA256SUMS && gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "$GITHUB_REF_NAME (preview)" --notes-file ../.github/release.md
+        env: {GH_TOKEN: '${{ github.token }}'}
