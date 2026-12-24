@@ -548,14 +548,14 @@ impl Window {
         card(ui, |ui| {
             let mut l: Vec<_> = languages::IOS.iter().map(|&(code, e, f, own)| {
                 let name = if fr { f } else { e };
-                (code, name, if own == name { "" } else { own })
+                (code, name, if own == name { "" } else { own }, if fr { e } else { f })
             }).collect();
             l.sort_by_key(|l| plain(l.1));
             if let Some(c) = list(ui, t, t.os_language, &l, self.language, &mut self.search, &plain) {
                 self.language = c;
             }
             ui.add_space(8.0);
-            let mut l: Vec<_> = languages::regions().map(|(code, e, f)| (code, if fr { f } else { e }, "")).collect();
+            let mut l: Vec<_> = languages::regions().map(|(code, e, f)| (code, if fr { f } else { e }, "", if fr { e } else { f })).collect();
             l.sort_by_key(|l| plain(l.1));
             if let Some(c) = list(ui, t, t.region, &l, &self.region, &mut self.search, &plain) {
                 self.region = c.into();
@@ -600,7 +600,7 @@ impl Window {
                         if let Some(e) = &self.why {
                             ui.label(RichText::new(t.stop(e)).color(RED));
                         }
-                        if ui.add(button(t.unlock)).clicked() {
+                        if ui.horizontal(|ui| ui.add(button(t.unlock))).inner.clicked() {
                             self.ask = Some(Ask::Unlock);
                         }
                     }
@@ -641,7 +641,7 @@ impl Window {
                         ui.painter().circle_filled(c, 9.0, GREEN);
                         tick(ui, c, 8.5, Color32::WHITE);
                     } else if now && self.making {
-                        ui.put(Rect::from_center_size(c, Vec2::splat(18.0)), egui::Spinner::new().size(18.0).color(ORANGE));
+                        egui::Spinner::new().color(ORANGE).paint_at(ui, Rect::from_center_size(c, Vec2::splat(18.0)));
                     } else {
                         ui.painter().circle_stroke(c, 8.0, Stroke::new(1.5, if now { RED } else { LINE }));
                     }
@@ -759,7 +759,7 @@ impl Window {
             ui.label(RichText::new(title).font(semi(19.0)));
             ui.label(soft(more));
             ui.add_space(12.0);
-            ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+            ui.allocate_ui_with_layout(vec2(400.0, 40.0), Layout::right_to_left(Align::Center), |ui| {
                 if ui.add(main_button(yes)).clicked() {
                     said = Some(true);
                 }
@@ -790,8 +790,8 @@ impl Window {
     }
 }
 
-/// A list that opens under its button, with a field to search in it. Gives what is chosen in it.
-fn list<'a>(ui: &mut Ui, t: &Texts, title: &str, all: &[(&'a str, &str, &str)], now: &str, search: &mut String, plain: &dyn Fn(&str) -> String) -> Option<&'a str> {
+/// A list that opens under its button, with a field to search in it (by code, name, own name, name in the window's other language). Gives what is chosen in it.
+fn list<'a>(ui: &mut Ui, t: &Texts, title: &str, all: &[(&'a str, &str, &str, &str)], now: &str, search: &mut String, plain: &dyn Fn(&str) -> String) -> Option<&'a str> {
     let mut out = None;
     let shown = all.iter().find(|l| l.0 == now).map_or(now, |l| l.1);
     let label = ui.label(strong(title));
@@ -802,7 +802,7 @@ fn list<'a>(ui: &mut Ui, t: &Texts, title: &str, all: &[(&'a str, &str, &str)], 
             field.request_focus();
         }
         let find = plain(search);
-        let found: Vec<_> = all.iter().filter(|l| find.is_empty() || [l.0, l.1, l.2].iter().any(|s| plain(s).contains(&find))).collect();
+        let found: Vec<_> = all.iter().filter(|l| find.is_empty() || [l.0, l.1, l.2, l.3].iter().any(|s| plain(s).contains(&find))).collect();
         let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         egui::ScrollArea::vertical().max_height(270.0).auto_shrink([false, true]).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 1.0;

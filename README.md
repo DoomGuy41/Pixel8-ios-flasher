@@ -3,8 +3,10 @@
 A program that takes a stock Google Pixel 8 to iOS 26, on Windows, macOS or Linux: one file, nothing to install beside it. In English and French.
 It installs [HAKIOS-Pixel8](https://github.com/DoomGuy41/HAKIOS-Pixel8): that page says what works and what does not.
 
-> **Experimental.** Download it from the [releases](https://github.com/DoomGuy41/Pixel8-ios-flasher/releases) (0.1.0 did not start on Windows: take 0.2.0 or later). Its boot and system images run on a Pixel 8
+> **Experimental.** Download it from the [releases](https://github.com/DoomGuy41/Pixel8-ios-flasher/releases) (0.1.0 does not start on Windows; 0.2.0, the version shown here, is being compiled and replaces it). Its boot and system images run on a Pixel 8
 > (128 GB); a whole installation from the window, starting from Android, has not been confirmed yet. It erases the phone.
+
+![Preparing iOS](docs/prepare.png)
 
 ## What it does
 
@@ -15,6 +17,14 @@ It installs [HAKIOS-Pixel8](https://github.com/DoomGuy41/HAKIOS-Pixel8): that pa
 4. Finds the phone, and helps to unlock its bootloader. That erases it.
 5. Makes the images on your computer: 27 GB of free space, 10 to 40 minutes.
 6. Writes them to the phone. Only `userdata` and `boot_a` are ever written.
+
+| | |
+|---|---|
+| ![What to know first](docs/welcome.png) | ![Your files, or Apple's and Google's](docs/files.png) |
+| ![The language of iOS](docs/language.png) | ![Finding the phone](docs/phone.png) |
+| ![Nothing is erased without asking](docs/install.png) | ![The same in French](docs/prepare-fr.png) |
+
+(Pictures of the pages with made-up data: `pixel8-ios-flasher window PAGE en|fr FILE.png` makes them.)
 
 **Sensors:** motion, compass, light and proximity use your phone's own factory calibration. It never leaves the phone: iOS' driver reads it at each start from
 Google's `persist` partition, which the installer does not touch.
