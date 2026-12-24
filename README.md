@@ -3,7 +3,7 @@
 A window that takes a stock Google Pixel 8 to iOS 26, on Windows, macOS or Linux, without building anything. In English and French.
 It installs [HAKIOS-Pixel8](https://github.com/DoomGuy41/HAKIOS-Pixel8): that page says what works and what does not.
 
-> **Experimental.** The first [release](https://github.com/DoomGuy41/Pixel8-ios-flasher/releases) is being prepared. Its boot and system images run on a Pixel 8
+> **Experimental.** Download it from the [releases](https://github.com/DoomGuy41/Pixel8-ios-flasher/releases). Its boot and system images run on a Pixel 8
 > (128 GB); a whole installation from the window, starting from Android, has not been confirmed yet. It erases the phone.
 
 ## What it does
