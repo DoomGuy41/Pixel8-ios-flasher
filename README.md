@@ -68,6 +68,8 @@ compile/mkkit.py ../HAKIOS-Pixel8 kit                         # after its ./buil
 compile/publish.py kit ../HAKIOS-Pixel8 COMMIT push           # COMMIT: the sources it was compiled from
 ```
 
+The folder `kit` must not exist yet: neither script writes over an older one.
+
 To try one first: `pixel8-ios-flasher images WORK kit=build/prebuilt/kit-VERSION.bin`. A kit that this program could not put together has another `format` number, and the program then
 asks to be updated.
 
