@@ -210,7 +210,7 @@ def gui():
         def p_welcome(self):
             self.agree = QCheckBox(T['agree'])
             self.agree.toggled.connect(self.refresh)
-            return self.page(label(T['welcome']), card(*(label('•  ' + T[f'warn{i}']) for i in range(1, 6))), self.agree, *([] if complete() else [label(T['no_kit'], 'bad')]))
+            return self.page(label(T['welcome']), card(*(label('•  ' + T[f'warn{i}']) for i in range(1, 5))), self.agree, *([] if complete() else [label(T['no_kit'], 'bad')]))
 
         def p_files(self):
             def choice(title, web, file, pattern):

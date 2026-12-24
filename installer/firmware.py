@@ -136,6 +136,12 @@ def _phone(v, save, kit, work, V, C, G, T):
     shutil.copytree(os.path.join(kit, 'scripts', 'cam'), os.path.join(work, 'tools', 'cam'), dirs_exist_ok=True)
     shutil.copy(os.path.join(kit, 'scripts', 'ampfw.py'), os.path.join(work, 'tools'))
     script(os.path.join(work, 'tools', 'ampfw.py'), [os.path.join(T, 'ampfw.bin')], {})
+    # the sensor hub's registry; the phone's own calibration of its sensors is read by the driver, on the phone
+    R = os.path.join(V, 'registry')
+    os.makedirs(os.path.join(R, 'append'))
+    for f in ('shiba_common', 'shiba_proto_1_1', 'shiba_proto_1_0', 'shiba_evt', 'shiba_evt_win', 'shiba_dvt', 'append/motion_state', 'append/power'):
+        save(R, f + '.reg', v.read(f'/etc/sensors/registry/{f}.reg'))
+    script(os.path.join(kit, 'scripts', 'usfgen.py'), [R, os.path.join(T, 'usf.bin')], {})
     apex = zipfile.ZipFile(io.BytesIO(v.read('/apex/com.google.pixel.camera.hal.apex')))
     cam = ext4.Ext4(io.BytesIO(apex.read('apex_payload.img')))
     library = cam.read('/lib64/liblyric_hwl.so')

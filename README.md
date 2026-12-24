@@ -16,8 +16,8 @@ It installs [HAKIOS-Pixel8](https://github.com/DoomGuy41/HAKIOS-Pixel8): that pa
 5. Makes the images on your computer: 27 GB of free space, 10 to 40 minutes.
 6. Writes them to the phone. Only `userdata` and `boot_a` are ever written.
 
-**Sensors:** motion, compass, light and proximity do not work after this installation yet. They need each phone's own calibration, which lies on the phone itself
-(partition `persist`); iOS reading it there is being worked on.
+**Sensors:** motion, compass, light and proximity use your phone's own factory calibration. It never leaves the phone: iOS' driver reads it at each start from
+Google's `persist` partition, which the installer does not touch.
 
 **No file of Apple's or Google's is in here**, and none is passed on: each user's come from Apple and Google, and stay on their computer.
 

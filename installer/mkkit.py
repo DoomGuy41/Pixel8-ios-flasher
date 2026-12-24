@@ -47,6 +47,7 @@ def main():
         shutil.copy(R + '/hakios/darwin/tools/' + f, out + '/scripts/')
     os.makedirs(out + '/scripts/cam')
     shutil.copy(R + '/tools/ampfw.py', out + '/scripts/')
+    shutil.copy(R + '/tools/usfgen.py', out + '/scripts/')
     for f in ('mkcam.py', 'mktune.py', 'hakios.akita_camera.c'):
         shutil.copy(R + '/tools/cam/' + f, out + '/scripts/cam/')
     # empty data volumes: the 128 GB phone's own size, then one every 2 GiB
