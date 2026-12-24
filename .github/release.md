@@ -13,5 +13,5 @@ the window, starting from Android, has not been confirmed yet. What works in iOS
 - On Windows the phone needs [Google's USB driver](https://developer.android.com/studio/run/win-usb) to be seen in fastboot.
 
 Everything is compiled by GitHub: this program from this tag, the kernel, drivers and libraries inside it from
-[HAKIOS-Pixel8](https://github.com/DoomGuy41/HAKIOS-Pixel8/tree/9b224be), whose README names the authors and licences; the drivers that started with Martin Valba's and 3kierz's work are
+[HAKIOS-Pixel8](https://github.com/DoomGuy41/HAKIOS-Pixel8/tree/88bdc54), whose README names the authors and licences; the drivers that started with Martin Valba's and 3kierz's work are
 in it with their permission. No file of Apple's or Google's is inside: the program fetches those from them, for you.
