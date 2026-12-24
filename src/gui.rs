@@ -1,5 +1,5 @@
 //! The window. The work is done in threads (engine.rs, fastboot.rs), which tell it through a channel.
-use crate::{cli, engine::{self, Job, STEPS}, fastboot::{self, State}, firmware, kit, languages, stop::{CANCEL, R, Stop, other}, texts::{EN, FR, Texts, fill}};
+use crate::{cli, engine::{self, Job, STEPS}, fastboot::{self, State}, firmware, languages, stop::{CANCEL, R, Stop, other}, texts::{EN, FR, Texts, fill}};
 use eframe::egui::{self, Align, Align2, Button, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Frame, Id, Layout, Margin, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, TextStyle, Ui, Vec2, vec2};
 use std::{path::{Path, PathBuf}, sync::{Arc, atomic::Ordering, mpsc}, time::{Duration, Instant}};
 
@@ -14,6 +14,7 @@ const GREEN: Color32 = Color32::from_rgb(0x2c, 0x6b, 0x3f);
 const RED: Color32 = Color32::from_rgb(0xa3, 0x34, 0x1f);
 const DARK: Color32 = Color32::from_rgb(0x24, 0x22, 0x1e);
 const DIM: Color32 = Color32::from_rgb(0xa8, 0xa2, 0x95);
+const RELEASES: &str = "https://github.com/DoomGuy41/Pixel8-ios-flasher/releases";
 const DRIVER: &str = "https://developer.android.com/studio/run/win-usb";
 
 #[derive(Clone, Copy, PartialEq, PartialOrd)]
@@ -226,8 +227,8 @@ impl Window {
             w.phone = Ok(Some(State { unlocked: false, blocks: engine::BLOCKS }));
             if page == Prepare {
                 w.making = true;
-                (0..4).for_each(|i| w.steps[i] = (Some(1.0), true, None));
-                w.steps[4] = (Some(0.42), false, Instant::now().checked_sub(Duration::from_secs(120)));
+                (0..5).for_each(|i| w.steps[i] = (Some(1.0), true, None));
+                w.steps[5] = (Some(0.42), false, Instant::now().checked_sub(Duration::from_secs(120)));
             }
             match n {
                 7 => w.ask = Some(Ask::Erase),
@@ -340,7 +341,7 @@ impl Window {
         self.save();
         let w = self.wanted();
         let place = |f: Option<PathBuf>, web: &str| f.map_or(web.into(), |f| f.to_string_lossy().into_owned());
-        let job = Job { work: w.work.into(), phone: data().join("phone"), ios: place(w.ios, engine::IOS_URL), factory: place(w.factory, firmware::URL), blocks: w.blocks, zone: self.zone.clone(), language: (w.language, w.region), fixed: None };
+        let job = Job { work: w.work.into(), phone: data().join("phone"), ios: place(w.ios, engine::IOS_URL), factory: place(w.factory, firmware::URL), blocks: w.blocks, zone: self.zone.clone(), language: (w.language, w.region), kit: None, fixed: None };
         let (say, c) = (self.say.clone(), c.clone());
         std::thread::spawn(move || {
             let tell = |m| {
@@ -454,20 +455,16 @@ impl Window {
             }
         });
         ui.add_space(4.0);
-        if kit::there() || self.check.is_some() {
-            let (r, a) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
-            a.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, self.agree, t.agree));
-            let b = Rect::from_center_size(Pos2::new(r.left() + 12.0, r.center().y), Vec2::splat(20.0));
-            ui.painter().rect(b, 5, if self.agree { ORANGE } else { Color32::WHITE }, Stroke::new(1.5, if self.agree || a.has_focus() { ORANGE } else { EDGE }), StrokeKind::Inside);
-            if self.agree {
-                tick(ui, b.center(), 11.0, Color32::WHITE);
-            }
-            ui.painter().text(Pos2::new(r.left() + 34.0, r.center().y), Align2::LEFT_CENTER, t.agree, FontId::proportional(15.0), INK);
-            if a.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                self.agree = !self.agree;
-            }
-        } else {
-            trouble(ui, t.no_kit, "");
+        let (r, a) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
+        a.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, self.agree, t.agree));
+        let b = Rect::from_center_size(Pos2::new(r.left() + 12.0, r.center().y), Vec2::splat(20.0));
+        ui.painter().rect(b, 5, if self.agree { ORANGE } else { Color32::WHITE }, Stroke::new(1.5, if self.agree || a.has_focus() { ORANGE } else { EDGE }), StrokeKind::Inside);
+        if self.agree {
+            tick(ui, b.center(), 11.0, Color32::WHITE);
+        }
+        ui.painter().text(Pos2::new(r.left() + 34.0, r.center().y), Align2::LEFT_CENTER, t.agree, FontId::proportional(15.0), INK);
+        if a.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+            self.agree = !self.agree;
         }
     }
 
@@ -667,6 +664,9 @@ impl Window {
     fn failure(&self, ui: &mut Ui) {
         if let Some(e) = &self.why {
             if e.cancelled() { trouble(ui, self.t.stopped, self.t.stopped_more) } else { trouble(ui, self.t.failed, &self.t.stop(e)) }
+            if e.key == "e_update" {
+                ui.hyperlink(RELEASES);
+            }
         }
     }
 
@@ -712,7 +712,7 @@ impl Window {
         let t = self.t;
         let (mut ok, mut text) = (true, t.next);
         match self.page {
-            Welcome => ok = self.agree && (kit::there() || self.check.is_some()),
+            Welcome => ok = self.agree,
             Files => {
                 let (free, need) = self.space();
                 ok = free >= need && [&self.ios, &self.factory].iter().all(|f| !f.0 || f.1.is_some());

@@ -12,7 +12,7 @@ pub const BLOCKS: u64 = 28675605;
 const CACHE: &str = "cache";
 
 /// the steps, in order
-pub const STEPS: [&str; 9] = ["ios", "devicetree", "app", "firmware", "system files", "libraries", CACHE, "system", "boot"];
+pub const STEPS: [&str; 10] = ["parts", "ios", "devicetree", "app", "firmware", "system files", "libraries", CACHE, "system", "boot"];
 
 pub struct Job {
     pub work: PathBuf,
@@ -25,6 +25,8 @@ pub struct Job {
     pub zone: String,
     /// one of languages::IOS, and the region
     pub language: (String, String),
+    /// for tests: a kit of one's own, not the published one
+    pub kit: Option<PathBuf>,
     /// for tests: the image's identifier and the time in it, not new ones
     pub fixed: Option<(String, u64)>,
 }
@@ -99,6 +101,10 @@ impl Engine<'_> {
 
     fn steps(&mut self) -> R<()> {
         let job = self.job;
+        // the kit: asked for each time, so what is made is always the latest
+        (self.report)("parts", Some(0.0))?;
+        kit::bring(&job.work, job.kit.as_deref(), &|done, total| (self.report)("parts", Some(done as f64 / total as f64 * 0.99)))?;
+        (self.report)("parts", Some(1.0))?;
         // iOS: what is needed of the IPSW, nothing else
         self.step("ios", &job.ios, &["BuildManifest.plist"], |e, _| {
             let data = e.ipsw()?.get("BuildManifest.plist")?;
@@ -112,7 +118,7 @@ impl Engine<'_> {
         })?;
         self.step("devicetree", "", &["devicetree.im4p"], |e, p| e.image("DeviceTree", "devicetree.im4p", p))?;
         self.step("app", "", &["app.dmg"], |e, p| e.image("Cryptex1,AppOS", "app.dmg", p))?;
-        self.step("firmware", &format!("{} {}", job.factory, kit::version()), &["fw.pack"], |e, progress| {
+        self.step("firmware", &format!("{} {}", job.factory, kit::mark(&["scripts/cam/"])), &["fw.pack"], |e, progress| {
             let image = e.at("vendor.img");
             source::of("Google", (|| {
                 firmware::vendor(Source::open(&job.factory)?, &image, progress)?;
@@ -121,7 +127,8 @@ impl Engine<'_> {
             })())?;
             fs::remove_file(&image).at(&image)
         })?;
-        let key = format!("{} {}", job.blocks, kit::version());
+        // (a new kernel or UEFI alone: the boot image, in seconds)
+        let key = format!("{} {}", job.blocks, kit::mark(&["tree/", "var/", "scripts/", "boot/stage0", "boot/flashboot.apfs"]));
         let system = ["userdata.simg", "small.pack", "var.skel"];
         let cache = ["dyld", "rest.json", "rest.bin"];
         if !self.has("system", &key, &system) {
@@ -132,7 +139,7 @@ impl Engine<'_> {
             self.step(CACHE, "", &cache, |e, p| e.cache(p))?;
         }
         self.step("system", &key, &system, |e, p| e.system(p))?;
-        self.step("boot", &format!("{key} {} {}-{}", job.zone, job.language.0, job.language.1), &["boot.img"], |e, _| e.boot())
+        self.step("boot", &format!("{key} {} {} {}-{}", kit::version(), job.zone, job.language.0, job.language.1), &["boot.img"], |e, _| e.boot())
     }
 
     fn cache(&self, progress: Progress) -> R<()> {
@@ -192,7 +199,7 @@ pub fn free(folder: &Path) -> R<u64> {
 
 /// Deletes what is made in the work folder, by name (the names of the version in Python too): anything else in it stays, and the folder with it.
 pub fn clean(work: &Path) {
-    for name in ["BuildManifest.plist", "devicetree.im4p", "app.dmg", "root.dmg", "os.dmg", "rest.bin", "rest.json", "dyld", "fw.pack", "small.pack", "var.skel", "vendor.img", "userdata.simg", "boot.img",
+    for name in ["kit.bin", "BuildManifest.plist", "devicetree.im4p", "app.dmg", "root.dmg", "os.dmg", "rest.bin", "rest.json", "dyld", "fw.pack", "small.pack", "var.skel", "vendor.img", "userdata.simg", "boot.img",
         "done.json", "done.json.new", "rest.pickle", "fw", "small", "made", "small.apfs", "small.manifest", "small.spool", "identity"] {
         let path = work.join(name);
         let _ = if path.symlink_metadata().is_ok_and(|m| m.is_dir()) { fs::remove_dir_all(&path) } else { fs::remove_file(&path) };

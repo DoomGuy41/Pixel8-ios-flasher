@@ -1,6 +1,6 @@
 [package]
 name = "pixel8-ios-flasher"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 description = "Puts iOS 26 on a Pixel 8, from your own files"
@@ -36,9 +36,6 @@ windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_Fou
 
 [build-dependencies]
 cc = "1"
-flate2 = { version = "1", default-features = false, features = ["zlib"] }
-ring = "0.17"
-zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [profile.release]
 opt-level = 3

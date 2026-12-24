@@ -45,7 +45,6 @@ texts! {
     w4 "Pixel 8 only" "Pixel 8 uniquement"
     w4_more "Not the 8a or the 8 Pro. Tested on the 128 GB model." "Pas le 8a ni le 8 Pro. Testé sur le modèle 128 Go."
     agree "I understand, and my data is backed up" "J’ai compris et mes données sont sauvegardées"
-    no_kit "This is a preview without the iOS port: it cannot install anything." "Ceci est un aperçu, sans le portage d’iOS : il ne peut rien installer."
 
     h_files "Choose your files" "Choisissez vos fichiers"
     files "They come directly from Apple and Google." "Ils viennent directement de chez Apple et Google."
@@ -88,6 +87,7 @@ texts! {
 
     h_prepare "Preparing iOS" "Préparation d’iOS"
     prepare "This takes 10 to 40 minutes. The phone has not been changed yet." "Comptez 10 à 40 minutes. Le téléphone n’est pas encore modifié."
+    p_parts "Get the kernel and drivers" "Récupérer le noyau et les pilotes"
     p_ios "Check the iOS version" "Vérifier la version d’iOS"
     p_devicetree "Read the iPhone’s description" "Lire la description de l’iPhone"
     p_app "Get Safari’s files" "Récupérer les fichiers de Safari"
@@ -129,6 +129,7 @@ texts! {
     e_net "No connection to {host}. Check your internet access and try again. ({why})" "Connexion à {host} impossible. Vérifiez votre accès à Internet et réessayez. ({why})"
     e_room "The work folder needs {need} GB more, but only {free} GB are free." "Il manque de la place dans le dossier de travail : {need} Go nécessaires, {free} Go libres."
     e_path "The path of the work folder is too long. Choose a shorter one." "Le chemin du dossier de travail est trop long. Choisissez-en un plus court."
+    e_update "This program is too old for the current version of the port. Download the new one:" "Cette appli est trop ancienne pour la version actuelle du portage. Téléchargez la nouvelle :"
     e_ipsw "This IPSW is iOS {version} ({build}) for {models}. You need iOS 26.6.2 (23G90) for iPhone 15 Pro (iPhone16,1)." "Cet IPSW contient iOS {version} ({build}) pour {models}. Il faut iOS 26.6.2 (23G90) pour iPhone 15 Pro (iPhone16,1)."
     e_not_factory "This file is not a Google factory image." "Ce fichier n’est pas une image d’usine de Google."
     e_factory "This factory image is {have}. You need shiba {need}." "Cette image d’usine est {have}. Il faut shiba {need}."
@@ -169,7 +170,7 @@ fn whole() {
         assert!(!EN.step(s).is_empty(), "{s}");
     }
     // every key a Stop is made with has its text
-    for file in [include_str!("engine.rs"), include_str!("firmware.rs"), include_str!("fastboot.rs"), include_str!("source.rs"), include_str!("stop.rs"), include_str!("gui.rs")] {
+    for file in [include_str!("engine.rs"), include_str!("kit.rs"), include_str!("firmware.rs"), include_str!("fastboot.rs"), include_str!("source.rs"), include_str!("stop.rs"), include_str!("gui.rs")] {
         for part in file.split("Stop::new(\"").skip(1) {
             let key = part.split('"').next().unwrap();
             assert!(key == "cancelled" || EN.find(key).is_some() && FR.find(key).is_some(), "{key}");

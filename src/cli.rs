@@ -4,9 +4,9 @@ use std::{path::{Path, PathBuf}, sync::Mutex, time::Instant};
 
 const HELP: &str = "pixel8-ios-flasher                      the window
 pixel8-ios-flasher images WORK [NAME=VALUE...]   userdata.simg and boot.img in the folder WORK
-    keys=FOLDER ipsw=FILE factory=FILE blocks=N zone=Europe/Paris language=fr region=FR image-id=UUID epoch=N
+    keys=FOLDER kit=FILE ipsw=FILE factory=FILE blocks=N zone=Europe/Paris language=fr region=FR image-id=UUID epoch=N
 pixel8-ios-flasher window PAGE en|fr FILE.png     a picture of one of the window's pages (0 to 6)
-pixel8-ios-flasher firmware FACTORY FOLDER       the phone's firmware alone, from a factory image's file or address";
+pixel8-ios-flasher firmware FACTORY FOLDER [KIT] the phone's firmware alone, from a factory image's file or address";
 
 static PANIC: Mutex<String> = Mutex::new(String::new());
 /// what the last failure this program did not foresee said
@@ -24,7 +24,7 @@ pub fn run(args: &[String]) -> i32 {
         None => gui::run(None),
         Some("window") if args.len() == 4 => gui::run(Some((args[1].parse().unwrap_or(0), &args[2], PathBuf::from(&args[3])))),
         Some("images") if args.len() > 1 => images(Path::new(&args[1]), &args[2..]),
-        Some("firmware") if args.len() == 3 => phone(&args[1], Path::new(&args[2])),
+        Some("firmware") if args.len() == 3 || args.len() == 4 => phone(&args[1], Path::new(&args[2]), args.get(3).map(Path::new)),
         _ => {
             println!("{HELP}");
             return 2;
@@ -49,7 +49,7 @@ fn images(work: &Path, options: &[String]) -> R<()> {
     let get = |name: &str, usual: &str| options.iter().find_map(|o| o.strip_prefix(name)?.strip_prefix('=')).unwrap_or(usual).to_string();
     let epoch = get("epoch", "").parse().ok();
     let job = Job { work: work.into(), phone: PathBuf::from(get("keys", &work.join("phone").to_string_lossy())), ios: get("ipsw", engine::IOS_URL), factory: get("factory", firmware::URL),
-        blocks: get("blocks", "").parse().unwrap_or(engine::BLOCKS), zone: get("zone", "UTC"), language: (get("language", "en"), get("region", "US")), fixed: epoch.map(|e| (get("image-id", "0"), e)) };
+        blocks: get("blocks", "").parse().unwrap_or(engine::BLOCKS), zone: get("zone", "UTC"), language: (get("language", "en"), get("region", "US")), kit: Some(get("kit", "")).filter(|k| !k.is_empty()).map(PathBuf::from), fixed: epoch.map(|e| (get("image-id", "0"), e)) };
     if !languages::there(&job.language.0) || !languages::region(&job.language.1) {
         return fail("no such language or region");
     }
@@ -66,8 +66,10 @@ fn images(work: &Path, options: &[String]) -> R<()> {
     Ok(())
 }
 
-fn phone(factory: &str, out: &Path) -> R<()> {
+fn phone(factory: &str, out: &Path, own: Option<&Path>) -> R<()> {
     std::fs::create_dir_all(out)?;
+    kit::bring(out, own, &|_, _| Ok(()))?;
+    let _ = std::fs::remove_file(out.join("kit.bin"));
     let image = out.join("vendor.img");
     firmware::vendor(Source::open(factory)?, &image, &|_, _| Ok(()))?;
     let files = firmware::phone(Source::file(&image)?)?;
