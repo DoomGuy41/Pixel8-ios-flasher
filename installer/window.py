@@ -275,6 +275,8 @@ def gui():
             line = QHBoxLayout()
             line.addWidget(self.unlock)
             line.addStretch()
+            self.phone_more.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+            self.phone_more.setOpenExternalLinks(True)
             return self.page(label(T['phone']), card(self.phone_state, self.phone_more, line))
 
         def p_prepare(self):

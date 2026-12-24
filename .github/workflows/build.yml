@@ -22,8 +22,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: native, path: built}
   kit:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04          # (the runner's own image has a newer LLVM besides, which Mesa would take)
     timeout-minutes: 180
+    defaults:
+      run: {shell: bash}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -31,8 +34,9 @@ jobs:
         with: {path: 'kit*', key: "kit-${{ hashFiles('installer/kit.sh', 'installer/mkkit.py', 'installer/stubs.py') }}"}
       - if: steps.kit.outputs.cache-hit != 'true'
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q build-essential git curl python3 python3-venv python3-cryptography perl rsync xz-utils zstd unzip 7zip flex bison m4 gawk \
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -q
+          apt-get install -y -q ca-certificates file bzip2 patch bc build-essential g++ git curl python3 python3-venv python3-cryptography perl rsync xz-utils zstd unzip 7zip flex bison m4 gawk \
             autoconf automake pkg-config clang lld llvm llvm-21-dev libclang-21-dev libclang-cpp21-dev libclc-21-dev libllvmspirvlib-21-dev spirv-tools glslang-tools \
             libdrm-dev zlib1g-dev libssl-dev uuid-dev meson ninja-build cmake gcc-aarch64-linux-gnu acpica-tools nasm apfsprogs mkbootimg
       - if: steps.kit.outputs.cache-hit != 'true'
